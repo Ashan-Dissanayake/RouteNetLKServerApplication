@@ -1,0 +1,99 @@
+name: OWASP ZAP Dynamic Security Scan (DAST)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * 1' # Every Monday at 2:00 AM
+
+jobs:
+  dast-scan:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: routenetlk_test
+          MYSQL_USER: test
+          MYSQL_PASSWORD: test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Build Spring Boot Application
+        run: mvn -B package -DskipTests -Ddependency-check.skip=true
+
+      - name: Start Spring Boot Server in Background
+        env:
+          SPRING_PROFILES_ACTIVE: test
+        run: |
+          nohup java -jar target/*.jar > app.log 2>&1 &
+          echo "Waiting for Spring Boot server to start..."
+          for i in {1..45}; do
+            if curl -s http://localhost:8080/v3/api-docs > /dev/null; then
+              echo "Spring Boot is up and running!"
+              break
+            fi
+            if [ $i -eq 45 ]; then
+              echo "Spring Boot failed to start. Logs:"
+              cat app.log
+              exit 1
+            fi
+            sleep 2
+          done
+
+      - name: Seed DAST Admin User & Privileges
+        run: |
+          sudo apt-get update && sudo apt-get install -y mysql-client
+          mysql -h 127.0.0.1 -P 3306 -u root -proot routenetlk_test < scripts/dast-seed.sql
+          echo "DAST Admin user and privileges seeded successfully!"
+
+      - name: Retrieve JWT Token for Authenticated Scan
+        id: auth
+        run: |
+          RESPONSE=$(curl -s -X POST http://localhost:8080/login \
+            -H "Content-Type: application/json" \
+            -d '{"username": "admin", "password": "testAdminPassword@2026"}')
+          TOKEN=$(echo "$RESPONSE" | jq -r '.data.token')
+          if [ -z "$TOKEN" ] || [ "$TOKEN" == "null" ]; then
+            echo "Failed to retrieve JWT token. Response: $RESPONSE"
+            exit 1
+          fi
+          echo "::add-mask::$TOKEN"
+          echo "jwt_token=$TOKEN" >> $GITHUB_OUTPUT
+          echo "Successfully retrieved and masked JWT token!"
+
+      - name: Run OWASP ZAP Authenticated OpenAPI Scan
+        uses: zaproxy/action-api-scan@v0.12.0
+        env:
+          ZAP_AUTH_HEADER: "Authorization"
+          ZAP_AUTH_HEADER_VALUE: "Bearer ${{ steps.auth.outputs.jwt_token }}"
+          ZAP_AUTH_HEADER_SITE: "localhost:8080"
+        with:
+          target: 'http://localhost:8080/v3/api-docs'
+          format: 'openapi'
+          fail_action: false
+          allow_issue_writing: false
+
+      - name: Upload OWASP ZAP HTML Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-zap-dast-report
+          path: report_html.html
