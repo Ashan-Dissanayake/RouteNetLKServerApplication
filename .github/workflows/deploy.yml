@@ -1,4 +1,4 @@
-name: CI/CD Pipeline - RouteNetLK Backend
+name: CI/CD & DevSecOps Pipeline - RouteNetLK Backend
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
       - README.md
       - .dockerignore
       - HELP.md
+      - docs/**
   pull_request:
     branches:
       - master
@@ -17,15 +18,17 @@ on:
       - README.md
       - .dockerignore
       - HELP.md
+      - docs/**
+  schedule:
+    - cron: '0 0 * * 1' # සෑම සඳුදා දිනකම අලුත් NVD CVEs සඳහා ස්වයංක්‍රීයව scan වේ
   workflow_dispatch:
 
 jobs:
   # ==========================================================
   # STAGE 1: Run All Tests (Unit & Integration Tests via Testcontainers)
-  # Repository Integration Tests should be run locally with Docker Desktop
   # ==========================================================
   run-tests:
-    name: Run All Tests
+    name: Stage 1 - Unit & Integration Tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -51,17 +54,93 @@ jobs:
         env:
           SPRING_PROFILES_ACTIVE: test
 
+  # ==========================================================
+  # STAGE 2A: Security Gate - OWASP Dependency-Check (SCA)
+  # ==========================================================
+  security-sca:
+    name: Stage 2A - OWASP SCA Security Gate
+    needs: run-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Cache OWASP NVD Database
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: ${{ runner.os }}-owasp-nvd-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-owasp-nvd-
+
+      - name: Grant Execute Permission for mvnw
+        run: chmod +x mvnw
+
+      - name: Run OWASP Dependency-Check (Fails on CVSS >= 7)
+        run: ./mvnw dependency-check:check -DnvdApiKey=${{ secrets.NVD_API_KEY }}
+
+      - name: Upload OWASP SCA Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-sca-report
+          path: target/dependency-check-report.html
 
   # ==========================================================
-  # STAGE 2: Build & Deploy to AWS (Runs ONLY if tests pass on master branch)
+  # STAGE 2B: Security Gate - SonarQube Cloud (SAST)
+  # ==========================================================
+  security-sast:
+    name: Stage 2B - SonarQube SAST Quality Gate
+    needs: run-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Cache SonarQube Packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: Grant Execute Permission for mvnw
+        run: chmod +x mvnw
+
+      - name: Run SonarQube SAST & Enforce Quality Gate
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: ./mvnw -B verify -DskipTests -Ddependency-check.skip=true org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
+
+  # ==========================================================
+  # STAGE 3: Build & Deploy to AWS (Runs ONLY if Tests, SCA & SAST Pass)
   # ==========================================================
   build-and-deploy:
-    name: Build, Push & Deploy Backend
-    needs: run-tests
+    name: Stage 3 - Build, Push & Deploy Backend
+    needs: [security-sca, security-sast]
     if: github.ref == 'refs/heads/master' && github.event_name == 'push'
     runs-on: ubuntu-latest
 
-    # Required for GitHub OIDC -> AWS role assumption
     permissions:
       id-token: write
       contents: read
@@ -91,9 +170,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # ==========================================================
-      # Deploy to AWS EC2 via SSM (no SSH / no open port 22)
-      # ==========================================================
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
