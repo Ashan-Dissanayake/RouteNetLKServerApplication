@@ -1,5 +1,6 @@
 package lk.ashan.routenetlkserverapllication.shared.exception;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
 import lk.ashan.routenetlkserverapllication.shared.api.APIResponseBuilder;
 import lk.ashan.routenetlkserverapllication.shared.api.ErrorCode;
@@ -10,11 +11,13 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
 
 @Slf4j
 @ControllerAdvice
+@Hidden
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
@@ -78,6 +81,21 @@ public class GlobalExceptionHandler {
         return APIResponseBuilder.error(
                 ErrorCode.INTERNAL_ERROR,
                 List.of("An unexpected error occurred,"+e.getMessage()),
+                request
+        );
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<APIErrorResponse> handleNoResourceFoundException(
+            NoResourceFoundException e,
+            HttpServletRequest request
+    ) {
+
+        log.warn("Requested resource not found: {}", request.getRequestURI());
+
+        return APIResponseBuilder.error(
+                ErrorCode.RESOURCE_NOT_FOUND,
+                List.of("The requested resource was not found"),
                 request
         );
     }

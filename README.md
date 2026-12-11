@@ -114,6 +114,7 @@ Every major architectural trade-off and framework choice is formally documented 
 | **0010** | **[Infrastructure and Deployment](docs/adr/0010-infrastructure-and-deployment.md)** | DevOps | Multi-stage Docker containerization and automated GitHub Actions build/deployment pipelines. |
 | **0011** | **[Test Implementation Strategy](docs/adr/0011-test-implementation-strategy.md)** | Testing | Isolated Testcontainers MySQL suite, `@WebMvcTest` controller validation, and constraint verifiers. |
 | **0012** | **[Vulnerability Management & Security Hardening](docs/adr/0012-vulnerability-management-and-security-hardening.md)** | DevSecOps & SCA | OWASP Dependency-Check SCA scanning, VEX triage suppressions, and MVC binding/JPA sort compensating controls. |
+| **0013** | **[Dynamic Security Testing (DAST) & Header Hardening](docs/adr/0013-dynamic-security-testing-and-header-hardening.md)** | DevSecOps & DAST | Authenticated OWASP ZAP API scanning, CORP/CSP HTTP response header hardening, and RFC-compliant 401 auth handling. |
 
 ---
 
@@ -255,6 +256,14 @@ This project follows DevSecOps best practices to identify, triage, and remediate
 - **Data Binding Protection (`CVE-2026-59282`):** Implemented global `@ControllerAdvice` with `@InitBinder` (`GlobalBindingSecurityConfig`) to block dangerous reflection property paths (`class.*`) and enforce collection auto-grow limits (`256`).
 - **JPA Sort Injection Mitigation (`CVE-2026-47834`):** Configured a custom `SortHandlerMethodArgumentResolver` enforcing a strict allow-list and regex sanitization on incoming `Pageable` / `Sort` parameters.
 
+### 3. Dynamic Application Security Testing (DAST) & VA
+- **Tool:** OWASP ZAP (`ghcr.io/zaproxy/zaproxy:stable`) OpenAPI Scanner.
+- **HTTP Security Headers:** Hardened runtime responses with `Cross-Origin-Resource-Policy: same-origin` (CORP), `Content-Security-Policy` (CSP), `X-Frame-Options: SAMEORIGIN`, and RFC-compliant `401 Unauthorized` responses.
+- **Running Local Authenticated DAST Scan:**
+  Start the Spring Boot server on port `8080`, then run:
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\scripts\run-zap-scan.ps1
+  ```
 ---
 
 ## 🧪 Testing Strategy
