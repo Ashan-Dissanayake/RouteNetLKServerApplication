@@ -3,7 +3,7 @@ package lk.ashan.routenetlkserverapllication.module.incident.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lk.ashan.routenetlkserverapllication.module.branch.model.dto.BranchSummaryDto;
-import lk.ashan.routenetlkserverapllication.module.branch.model.entity.RegionalOffice;
+import lk.ashan.routenetlkserverapllication.module.branch.model.dto.RegionalOfficeDto;
 import lk.ashan.routenetlkserverapllication.module.incident.model.dto.IncidentCreateRequestDto;
 import lk.ashan.routenetlkserverapllication.module.incident.model.dto.IncidentDetailResponseDto;
 import lk.ashan.routenetlkserverapllication.module.incident.model.dto.IncidentSummaryDto;
@@ -548,9 +548,7 @@ class IncidentControllerTest {
                                 .build()
                 )
                 .regionalarea(
-                        RegionalOffice.builder()
-                                .id(1)
-                                .build()
+                        RegionalOfficeDto.builder().id(1).build()
                 )
                 .toreported(LocalTime.of(10, 30))
                 .doreported(LocalDate.now())
@@ -574,3 +572,4 @@ class IncidentControllerTest {
                 .build();
     }
 }
+

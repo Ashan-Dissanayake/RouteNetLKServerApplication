@@ -5,6 +5,7 @@ import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -42,7 +43,7 @@ public class LoginAttemptService {
      * Cache for tracking failed login attempts per IP address.
      * Entries automatically expire after the configured block duration.
      */
-    private LoadingCache<String, Integer> attemptsCache;
+    private LoadingCache<@NotNull String, @NotNull Integer> attemptsCache;
 
     /**
      * Initializes the IP-based login attempts cache with configured settings.

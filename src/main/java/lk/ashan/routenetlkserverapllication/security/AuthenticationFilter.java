@@ -14,6 +14,8 @@ import lk.ashan.routenetlkserverapllication.shared.logging.AuditAction;
 import lk.ashan.routenetlkserverapllication.shared.logging.AuditLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -38,6 +40,7 @@ public class AuthenticationFilter extends UsernamePasswordAuthenticationFilter {
     private final AuthenticationManager authenticationManager;
     private final JwtTokenUtil jwtTokenUtil;
     private final AuditLogService auditLogService;
+    private final ObjectMapper objectMapper;
 
     @Override
     public Authentication attemptAuthentication(
@@ -141,28 +144,30 @@ public class AuthenticationFilter extends UsernamePasswordAuthenticationFilter {
         List<String> details = new ArrayList<>();
         String auditAction = AuditAction.LOGIN_FAILURE;
 
-        if (failed instanceof BadCredentialsException) {
-            errorCode = ErrorCode.VALIDATION_FAILED;
-            details.add("Invalid username or password");
-            details.add(failed.getMessage());
-        } else if (failed instanceof LockedException) {
-            errorCode = ErrorCode.BUSINESS_RULE_VIOLATION;
-            details.add("Account is locked");
-            details.add(failed.getMessage());
+        if (failed instanceof LockedException) {
+
+            errorCode = ErrorCode.LOGIN_RATE_LIMITED;
+            details.add("Too many authentication attempts. Please try again later.");
+
             auditAction = AuditAction.ACCOUNT_LOCKED;
-        } else if (failed instanceof UsernameNotFoundException) {
-            errorCode = ErrorCode.RESOURCE_NOT_FOUND;
-            details.add("User not found");
-            details.add(failed.getMessage());
+
+        } else if (failed instanceof BadCredentialsException ||
+                failed instanceof UsernameNotFoundException) {
+
+            errorCode = ErrorCode.AUTHENTICATION_FAILED;
+            details.add("Invalid username or password.");
+
         } else if (failed instanceof DisabledException) {
+
             errorCode = ErrorCode.BUSINESS_RULE_VIOLATION;
-            details.add("Account is disabled");
-            details.add(failed.getMessage());
+            details.add("Account is disabled.");
+
             auditAction = AuditAction.ACCOUNT_DISABLED;
+
         } else {
-            errorCode = ErrorCode.INTERNAL_ERROR;
-            details.add("Authentication failed");
-            details.add(failed.getMessage());
+
+            errorCode = ErrorCode.AUTHENTICATION_FAILED;
+            details.add("Authentication failed.");
         }
 
         // Record audit event (async — does not block the response)
@@ -174,18 +179,16 @@ public class AuthenticationFilter extends UsernamePasswordAuthenticationFilter {
                 false
         );
 
-        // Build error response using your APIResponseBuilder
         ResponseEntity<APIErrorResponse> errorResponse =
                 APIResponseBuilder.error(errorCode, details, request);
 
-        // Set response status and content type
-        response.setStatus(errorResponse.getStatusCode().value());
-        response.setContentType("application/json");
+        response.setStatus(errorCode.getStatus().value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
 
-        // Write response body
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
-        mapper.writeValue(response.getOutputStream(), errorResponse.getBody());
+        objectMapper.writeValue(
+                response.getOutputStream(),
+                errorResponse.getBody()
+        );
     }
 }

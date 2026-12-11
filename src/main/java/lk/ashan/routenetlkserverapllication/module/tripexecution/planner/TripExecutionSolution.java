@@ -13,7 +13,8 @@ import lombok.*;
 import java.util.List;
 
 @PlanningSolution
-@Data
+@Setter
+@Getter
 @NoArgsConstructor
 @RequiredArgsConstructor
 public class TripExecutionSolution {

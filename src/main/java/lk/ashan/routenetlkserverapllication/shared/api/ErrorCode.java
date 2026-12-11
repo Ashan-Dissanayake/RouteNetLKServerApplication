@@ -96,6 +96,18 @@ public enum ErrorCode {
             "Access denied",
             HttpStatus.FORBIDDEN,
             "/errors/access-denied"
+    ),
+
+    AUTHENTICATION_FAILED(
+        "Authentication failed",
+        HttpStatus.UNAUTHORIZED,
+        "/errors/authentication-failed"
+    ),
+
+    LOGIN_RATE_LIMITED(
+        "Too many authentication attempts",
+        HttpStatus.TOO_MANY_REQUESTS,
+        "/errors/login-rate-limited"
     );
 
     private final String title;

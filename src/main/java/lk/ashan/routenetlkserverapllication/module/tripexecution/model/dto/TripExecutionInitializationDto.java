@@ -1,6 +1,8 @@
 package lk.ashan.routenetlkserverapllication.module.tripexecution.model.dto;
 
-import lk.ashan.routenetlkserverapllication.module.branch.model.entity.Branch;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import lk.ashan.routenetlkserverapllication.module.branch.model.dto.BranchSummaryDto;
 import lombok.*;
 
 import java.time.LocalDate;
@@ -10,7 +12,10 @@ import java.time.LocalDate;
 @Getter
 @AllArgsConstructor
 @NoArgsConstructor
+@Schema(description = "Data transfer object for trip execution initialization")
 public class TripExecutionInitializationDto {
-    private Branch branch;
+    @Schema(description = "Branch details")
+    private BranchSummaryDto branch;
+    @Schema(description = "Date of doservice", example = "2025-01-15")
     private LocalDate doservice;
 }

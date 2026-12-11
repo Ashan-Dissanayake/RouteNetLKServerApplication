@@ -1,8 +1,7 @@
 package lk.ashan.routenetlkserverapllication.module.employee.model.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
-
-import java.io.Serializable;
 
 @Getter
 @Setter
@@ -10,7 +9,11 @@ import java.io.Serializable;
 @AllArgsConstructor
 @Builder
 @ToString
+@Schema(description = "DTO representing an organization department")
 public class DepartmentDto {
-    Integer id;
-    String name;
+    @Schema(description = "Department ID", example = "1")
+    private Integer id;
+
+    @Schema(description = "Department name", example = "Operations")
+    private String name;
 }

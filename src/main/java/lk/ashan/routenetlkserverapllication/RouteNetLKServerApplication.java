@@ -3,8 +3,10 @@ package lk.ashan.routenetlkserverapllication;
 import io.github.cdimascio.dotenv.Dotenv;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableAsync;
 
 @SpringBootApplication
+@EnableAsync  // Enables @Async support (used by AuditLogService for non-blocking audit persistence)
 //@EnableJpaAuditing(auditorAwareRef = "auditorAware")
 public class RouteNetLKServerApplication {
 
@@ -20,4 +22,3 @@ public class RouteNetLKServerApplication {
 	}
 
 }
-

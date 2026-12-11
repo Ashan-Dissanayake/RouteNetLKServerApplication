@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Repository interface for managing Privilege entities.
@@ -55,4 +56,6 @@ public interface PrivilegeRepository extends JpaRepository<Privilege, Integer>, 
      * @return true if a privilege exists, false otherwise
      */
     boolean existsByRoleIdAndId(Integer roleId, Integer privilegeId);
+
+    Optional<Privilege> findByAuthority(String privName);
 }

@@ -3,7 +3,7 @@ package lk.ashan.routenetlkserverapllication.module.tripexecution.controller;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lk.ashan.routenetlkserverapllication.module.branch.model.entity.Branch;
+import lk.ashan.routenetlkserverapllication.module.branch.model.dto.BranchSummaryDto;
 import lk.ashan.routenetlkserverapllication.module.tripexecution.model.dto.TripExecutionAssignmentDto;
 import lk.ashan.routenetlkserverapllication.module.tripexecution.model.dto.TripExecutionInitializationDto;
 import lk.ashan.routenetlkserverapllication.module.tripexecution.service.TripExecutionService;
@@ -630,8 +630,7 @@ class TripExecutionControllerTest {
 
     private TripExecutionInitializationDto validInitializationRequest() {
 
-        Branch branch = new Branch();
-        branch.setId(1);
+        BranchSummaryDto branch = BranchSummaryDto.builder().id(1).build();
 
         return TripExecutionInitializationDto.builder()
                 .branch(branch)
@@ -666,3 +665,4 @@ class TripExecutionControllerTest {
         return objectMapper.writeValueAsString(object);
     }
 }
+

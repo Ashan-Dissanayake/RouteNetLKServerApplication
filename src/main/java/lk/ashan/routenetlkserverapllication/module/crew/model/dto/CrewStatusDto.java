@@ -1,5 +1,7 @@
 package lk.ashan.routenetlkserverapllication.module.crew.model.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import lombok.*;
 
 @Getter
@@ -8,7 +10,11 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 @ToString
+@Schema(description = "Data transfer object for crew status")
 public class CrewStatusDto {
-    Integer id;
-    String name;
+    @Schema(description = "Status ID", example = "1")
+    private Integer id;
+
+    @Schema(description = "Status name", example = "Available")
+    private String name;
 }
