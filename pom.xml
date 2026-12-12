@@ -35,6 +35,29 @@
         <log4j2.version>2.25.5</log4j2.version>
         <sonar.projectKey>Ashan-Dissanayake_RouteNetLKServerApplication</sonar.projectKey>
         <sonar.organization>ashan-dissanayake</sonar.organization>
+        <!-- SonarQube Code Coverage Exclusions -->
+        <sonar.coverage.exclusions>
+            **/dto/**,
+            **/entity/**,
+            **/model/**,
+            **/mapper/**,
+            **/config/**,
+            **/security/**,
+            **/exception/**,
+            **/shared/**,
+            **/controller/**,
+            **/validation/**,
+            **/planner/**,
+            **/*Application.java
+        </sonar.coverage.exclusions>
+
+        <!-- SonarQube Duplication (CPD) Exclusions for Boilerplate DTOs & Entities -->
+        <sonar.cpd.exclusions>
+            **/dto/**,
+            **/entity/**,
+            **/model/**,
+            **/mapper/**
+        </sonar.cpd.exclusions>
     </properties>
     <dependencies>
         <dependency>

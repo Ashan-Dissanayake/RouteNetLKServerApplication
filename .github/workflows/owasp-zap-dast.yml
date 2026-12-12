@@ -80,7 +80,7 @@ jobs:
           echo "Successfully retrieved and masked JWT token!"
 
       - name: Run OWASP ZAP Authenticated OpenAPI Scan
-        uses: zaproxy/action-api-scan@v0.12.0
+        uses: zaproxy/action-api-scan@746c727e686743f0980a80550a88321b8d838d16 # v0.12.0
         env:
           ZAP_AUTH_HEADER: "Authorization"
           ZAP_AUTH_HEADER_VALUE: "Bearer ${{ steps.auth.outputs.jwt_token }}"
