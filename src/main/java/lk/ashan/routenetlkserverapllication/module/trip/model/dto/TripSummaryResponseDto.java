@@ -1,5 +1,7 @@
 package lk.ashan.routenetlkserverapllication.module.trip.model.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import lk.ashan.routenetlkserverapllication.module.permit.model.dto.PermitSummaryResponseDto;
 import lombok.*;
 
@@ -14,7 +16,10 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 @ToString
+@Schema(description = "Response payload containing trip summary details")
 public class TripSummaryResponseDto {
+    @Schema(description = "Unique identifier for id", example = "1")
     private Integer id;
+    @Schema(description = "Permit details")
     private PermitSummaryResponseDto permit;
 }

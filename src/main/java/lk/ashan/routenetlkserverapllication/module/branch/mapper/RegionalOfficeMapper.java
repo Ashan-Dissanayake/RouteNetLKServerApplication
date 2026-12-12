@@ -23,6 +23,14 @@ public interface RegionalOfficeMapper {
   RegionalOfficeDto toDto(RegionalOffice regionaloffice);
 
   /**
+   * Converts a `RegionalOfficeDto` to a `RegionalOffice` entity.
+   *
+   * @param regionalOfficeDto the `RegionalOfficeDto` to be converted
+   * @return the corresponding `RegionalOffice` entity
+   */
+  RegionalOffice toEntity(RegionalOfficeDto regionalOfficeDto);
+
+  /**
    * Converts a list of `RegionalOffice` entities to a list of `RegionalOfficeDto` objects.
    *
    * @param regionalOffices the list of `RegionalOffice` entities to be converted

@@ -1,14 +1,13 @@
 package lk.ashan.routenetlkserverapllication.module.roster.planner;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 /**
  * Represents an employee fact with details such as ID, full name, designation, and familiarity level.
  * Provides utility methods to determine the employee's role and familiarity level.
  */
-@Data
+@Setter
+@Getter
 @AllArgsConstructor
 @NoArgsConstructor
 public class EmployeeFact {

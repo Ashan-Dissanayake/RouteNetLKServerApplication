@@ -1,5 +1,6 @@
 package lk.ashan.routenetlkserverapllication.shared.config;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.MethodParameter;
@@ -24,9 +25,10 @@ import java.util.Set;
  * 1. Mitigates CVE-2026-59282 (Spring Data Binding DoS via deep/dangerous property paths).
  * 2. Mitigates CVE-2026-47834 (Spring Data JPA Sort parameter injection bypass).
  */
-@Configuration
-@ControllerAdvice
-public class GlobalBindingSecurityConfig implements WebMvcConfigurer {
+    @Configuration
+    @ControllerAdvice
+    @Hidden
+    public class GlobalBindingSecurityConfig implements WebMvcConfigurer {
 
     private static final Set<String> ALLOWED_SORT_PROPERTIES = Set.of(
             "id", "createdAt", "updatedAt", "name", "title", "status", "email"

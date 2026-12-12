@@ -1,5 +1,7 @@
 package lk.ashan.routenetlkserverapllication.module.trip.model.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import lombok.*;
 
 /**
@@ -13,7 +15,10 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 @ToString
+@Schema(description = "Data transfer object for origin terminal")
 public class OriginTerminalDto {
+    @Schema(description = "Unique identifier for id", example = "1")
     private Integer id;
+    @Schema(description = "Name of the origin terminal", example = "Kasun Perera")
     private String name;
 }

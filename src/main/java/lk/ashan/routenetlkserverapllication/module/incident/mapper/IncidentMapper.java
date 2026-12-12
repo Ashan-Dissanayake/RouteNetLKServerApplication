@@ -1,5 +1,6 @@
 package lk.ashan.routenetlkserverapllication.module.incident.mapper;
 
+import lk.ashan.routenetlkserverapllication.module.branch.mapper.RegionalOfficeMapper;
 import lk.ashan.routenetlkserverapllication.module.incident.model.dto.IncidentCreateRequestDto;
 import lk.ashan.routenetlkserverapllication.module.incident.model.dto.IncidentDetailResponseDto;
 import lk.ashan.routenetlkserverapllication.module.incident.model.dto.IncidentSummaryDto;
@@ -15,7 +16,7 @@ import java.util.List;
  * Utilizes MapStruct for mapping configurations and custom mappings.
  */
 @Mapper(unmappedTargetPolicy = ReportingPolicy.IGNORE, componentModel = MappingConstants.ComponentModel.SPRING,
-    uses = {IncidentStatusMapper.class, IncidentTypeMapper.class, TripExecutionMapper.class}
+    uses = {IncidentStatusMapper.class, IncidentTypeMapper.class, TripExecutionMapper.class, RegionalOfficeMapper.class}
 )
 public interface IncidentMapper {
 

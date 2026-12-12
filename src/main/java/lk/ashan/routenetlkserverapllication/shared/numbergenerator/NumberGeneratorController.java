@@ -1,5 +1,6 @@
 package lk.ashan.routenetlkserverapllication.shared.numbergenerator;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import lk.ashan.routenetlkserverapllication.shared.api.APIResponseBuilder;
 import lk.ashan.routenetlkserverapllication.shared.api.dto.APISuccessResponse;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import java.util.Map;
 @RestController
 @RequestMapping(value = "/number-generator")
 @RequiredArgsConstructor
+@Hidden
 public class NumberGeneratorController {
 
     private final NumberGeneratorService numberGeneratorService;

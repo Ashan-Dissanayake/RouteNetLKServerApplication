@@ -1,5 +1,6 @@
 package lk.ashan.routenetlkserverapllication.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import lk.ashan.routenetlkserverapllication.shared.logging.AuditLogService;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy;
 
 import java.util.Arrays;
 import java.util.List;
@@ -58,6 +60,7 @@ import java.util.List;
 public class SecurityConfiguration {
 
     private final CustomAccessDeniedHandler customAccessDeniedHandler;
+    private final ObjectMapper objectMapper;
 
     /**
      * Provides user details service for authentication and authorization purposes within the security configuration.
@@ -156,7 +159,7 @@ public class SecurityConfiguration {
                 .csrf(AbstractHttpConfigurer::disable)
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint((request, response, authException) -> {
-                            response.setStatus(HttpServletResponse.SC_CONFLICT);
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                         })
                         .accessDeniedHandler(customAccessDeniedHandler)
                 )
@@ -172,7 +175,7 @@ public class SecurityConfiguration {
                 )
                 .logout(LogoutConfigurer::permitAll)
                 .addFilterBefore(
-                        new AuthenticationFilter(authenticationManager, jwtTokenUtil, auditLogService),
+                        new AuthenticationFilter(authenticationManager, jwtTokenUtil, auditLogService,objectMapper),
                         UsernamePasswordAuthenticationFilter.class
                 )// JWT Filter
                 .addFilterAfter(
@@ -185,7 +188,10 @@ public class SecurityConfiguration {
                         .addHeaderWriter(new StaticHeadersWriter(
                                 "X-XSS-Protection",
                                 "1; mode=block")
-                        ) // optional for legacy browsers
+                        )
+                        .crossOriginResourcePolicy(corp -> corp
+                                .policy(CrossOriginResourcePolicy.SAME_ORIGIN)
+                        )// optional for legacy browsers
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; " +
                                         "script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'unsafe-inline' 'unsafe-eval'; " +

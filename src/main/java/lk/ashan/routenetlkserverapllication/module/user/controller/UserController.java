@@ -109,6 +109,15 @@ public class UserController {
      * @param userActiveDeactiveDto The details of the user to be activated or deactivated.
      * @return A response entity containing a success message.
      */
+    @Operation(summary = "Activate or deactivate a user", 
+               security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "User status updated successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid request body"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "403", description = "Forbidden - Requires 'user-delete' authority"),
+            @ApiResponse(responseCode = "404", description = "User not found")
+    })
     @PreAuthorize("hasAuthority('user-delete')")
     @PutMapping("/activate-or-deactivate-user")
     public ResponseEntity<APISuccessResponse<String>> activateOrDeactivateUser(
@@ -157,6 +166,14 @@ public class UserController {
      * @param resetPasswordRequestDto The details of the reset password.
      * @return A response entity containing a success message.
      */
+    @Operation(summary = "Reset user password", 
+               security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Password reset successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid request body"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "403", description = "Forbidden - Requires 'user-reset-password' authority")
+    })
     @PreAuthorize("hasAuthority('user-reset-password')")
     @PutMapping("/{userId}/reset-password")
     public ResponseEntity<APISuccessResponse<String>> resetPassword(

@@ -1,5 +1,7 @@
 package lk.ashan.routenetlkserverapllication.module.vehicleservice.model.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import lombok.*;
 
 @Getter
@@ -8,7 +10,10 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 @ToString
+@Schema(description = "Data transfer object for vehicle service priority")
 public class VehicleServicePriorityDto {
+    @Schema(description = "Unique identifier for id", example = "1")
     private Integer id;
+    @Schema(description = "Name of the vehicle service priority", example = "High")
     private String name;
 }

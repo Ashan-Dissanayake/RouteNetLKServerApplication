@@ -134,4 +134,18 @@
             <cve>CVE-2026-47834</cve>
         </suppress>
 
-    </suppressions>
+    <!-- ===================================================================== -->
+    <!-- Non-Exploitable in Production (Disabled via Environment Config)       -->
+    <!-- ===================================================================== -->
+    <suppress>
+        <notes><![CDATA[
+        Swagger UI (swagger-ui-5.35.1.jar / DOMPurify) is explicitly disabled in production via springdoc.swagger-ui.enabled=false and springdoc.api-docs.enabled=false. It is only exposed in local/test environments for internal API documentation and DAST specification ingestion.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
+        <cve>CVE-2026-144292</cve>
+        <cve>CVE-2026-140391</cve>
+    </suppress>
+
+
+
+</suppressions>

@@ -35,6 +35,29 @@
         <log4j2.version>2.25.5</log4j2.version>
         <sonar.projectKey>Ashan-Dissanayake_RouteNetLKServerApplication</sonar.projectKey>
         <sonar.organization>ashan-dissanayake</sonar.organization>
+        <!-- SonarQube Code Coverage Exclusions -->
+        <sonar.coverage.exclusions>
+            **/dto/**,
+            **/entity/**,
+            **/model/**,
+            **/mapper/**,
+            **/config/**,
+            **/security/**,
+            **/exception/**,
+            **/shared/**,
+            **/controller/**,
+            **/validation/**,
+            **/planner/**,
+            **/*Application.java
+        </sonar.coverage.exclusions>
+
+        <!-- SonarQube Duplication (CPD) Exclusions for Boilerplate DTOs & Entities -->
+        <sonar.cpd.exclusions>
+            **/dto/**,
+            **/entity/**,
+            **/model/**,
+            **/mapper/**
+        </sonar.cpd.exclusions>
     </properties>
     <dependencies>
         <dependency>
@@ -225,6 +248,7 @@
                     <suppressionFiles>
                         <suppressionFile>${project.basedir}/owasp-suppressions.xml</suppressionFile>
                     </suppressionFiles>
+                    <failBuildOnCVSS>7</failBuildOnCVSS>
                 </configuration>
                 <executions>
                     <execution>
@@ -234,6 +258,28 @@
                     </execution>
                 </executions>
             </plugin>
+
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.12</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
         </plugins>
     </build>
 

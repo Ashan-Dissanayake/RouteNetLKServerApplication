@@ -10,7 +10,7 @@ import java.util.List;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING,uses = {
         RoleMapper.class,
-        ModuleMapper.class,OperationMapper.class
+        OperationMapper.class
 })
 public interface ModuleMapper {
     Module toEntity(ModuleDto moduleDto);

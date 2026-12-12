@@ -1,5 +1,6 @@
 package lk.ashan.routenetlkserverapllication.module.employee.model.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
 @Getter
@@ -8,7 +9,11 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 @ToString
+@Schema(description = "DTO representing gender classification")
 public class GenderDto {
-    private  Integer id;
-    private  String name;
+    @Schema(description = "Gender ID", example = "1")
+    private Integer id;
+
+    @Schema(description = "Gender name", example = "Male")
+    private String name;
 }

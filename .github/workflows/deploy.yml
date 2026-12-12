@@ -102,7 +102,7 @@ jobs:
     name: Stage 2B - SonarQube SAST Quality Gate
     needs: run-tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout Code
@@ -127,10 +127,14 @@ jobs:
       - name: Grant Execute Permission for mvnw
         run: chmod +x mvnw
 
+      - name: Pre-pull MySQL Image for Testcontainers
+        run: docker pull mysql:8.0.36
+
       - name: Run SonarQube SAST & Enforce Quality Gate
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: ./mvnw -B verify -DskipTests -Ddependency-check.skip=true org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
+          SPRING_PROFILES_ACTIVE: test
+        run: ./mvnw -B verify -Ddependency-check.skip=true org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
 
   # ==========================================================
   # STAGE 3: Build & Deploy to AWS (Runs ONLY if Tests, SCA & SAST Pass)

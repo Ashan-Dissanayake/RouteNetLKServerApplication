@@ -1,17 +1,17 @@
 package lk.ashan.routenetlkserverapllication.module.partreqest.model.dto;
 
-import lk.ashan.routenetlkserverapllication.module.branch.model.dto.BranchSummaryDto;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Schema(description = "Summary representation of part request")
 public class PartRequestSummaryDto {
+    @Schema(description = "Unique identifier for id", example = "1")
     private Integer id;
+    @Schema(description = "Number of the part request", example = "Sample number")
     private String number;
 }
