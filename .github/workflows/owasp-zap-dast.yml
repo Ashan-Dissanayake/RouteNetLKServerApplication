@@ -80,16 +80,17 @@ jobs:
           echo "Successfully retrieved and masked JWT token!"
 
       - name: Run OWASP ZAP Authenticated OpenAPI Scan
-        uses: zaproxy/action-api-scan@746c727e686743f0980a80550a88321b8d838d16 # v0.12.0
-        env:
-          ZAP_AUTH_HEADER: "Authorization"
-          ZAP_AUTH_HEADER_VALUE: "Bearer ${{ steps.auth.outputs.jwt_token }}"
-          ZAP_AUTH_HEADER_SITE: "localhost:8080"
-        with:
-          target: 'http://localhost:8080/v3/api-docs'
-          format: 'openapi'
-          fail_action: false
-          allow_issue_writing: false
+        run: |
+          docker run --rm --network="host" \
+            -v "${{ github.workspace }}:/zap/wrk/:rw" \
+            -e ZAP_AUTH_HEADER="Authorization" \
+            -e ZAP_AUTH_HEADER_VALUE="Bearer ${{ steps.auth.outputs.jwt_token }}" \
+            -e ZAP_AUTH_HEADER_SITE="localhost:8080" \
+            ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
+            -t http://localhost:8080/v3/api-docs \
+            -f openapi \
+            -r report_html.html || true
+      
 
       - name: Upload OWASP ZAP HTML Report
         if: always()
