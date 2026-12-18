@@ -115,6 +115,7 @@ Every major architectural trade-off and framework choice is formally documented 
 | **0011** | **[Test Implementation Strategy](docs/adr/0011-test-implementation-strategy.md)** | Testing | Isolated Testcontainers MySQL suite, `@WebMvcTest` controller validation, and constraint verifiers. |
 | **0012** | **[Vulnerability Management & Security Hardening](docs/adr/0012-vulnerability-management-and-security-hardening.md)** | DevSecOps & SCA | OWASP Dependency-Check SCA scanning, VEX triage suppressions, and MVC binding/JPA sort compensating controls. |
 | **0013** | **[Dynamic Security Testing (DAST) & Header Hardening](docs/adr/0013-dynamic-security-testing-and-header-hardening.md)** | DevSecOps & DAST | Authenticated OWASP ZAP API scanning, CORP/CSP HTTP response header hardening, and RFC-compliant 401 auth handling. |
+| **0014** | **[Container Security & Trivy SCA Consolidation](docs/adr/0014-container-security-and-trivy-sca-consolidation.md)** | DevSecOps & Container Security | Unified OS and Java JAR vulnerability scanning via Trivy (`--vuln-type os,library`), Alpine runtime `apk upgrade` hardening, BuildKit `.m2` caching, and centralized `.trivyignore` VEX triage. |
 
 ---
 
@@ -190,14 +191,14 @@ sequenceDiagram
 ---
 
 ### 3. Enterprise Security & Abuse Prevention
-* **Stateless Token Pipeline:** Spring Security 6 filter chain with stateless JWT authentication (`io.jsonwebtoken`).
+* **Stateless Token Pipeline:** Spring Security 6 filter chain with stateless JWT authentication (`io.jsonwebtoken`) and RFC-compliant `401 Unauthorized` error handling.
 * **Brute-Force & Denial-of-Service Defense:**
-  * **Account Protection:** Google Guava `LoadingCache` locks accounts for 5 seconds after 3 consecutive failed login attempts.
-  * **IP Quarantine:** Tracks failed requests per IP address, blocking offender IPs for 15 minutes after 5 failures.
+    * **Account Protection:** Google Guava `LoadingCache` locks accounts for 5 seconds after 3 consecutive failed login attempts.
+    * **IP Quarantine:** Tracks failed requests per IP address, blocking offender IPs for 15 minutes after 5 failures.
 * **Granular Method Authorization:** Uses `@PreAuthorize("hasAuthority('...')")` enforcing explicit `module-operation` privileges (e.g., `vehicle-update`, `roster-generate`).
-* *Architecture Ref:* See [ADR 0005 (docs/adr/0005-security-and-identity.md)](docs/adr/0005-security-and-identity.md).
+* **HTTP Header & Input Hardening:** Enforces `Cross-Origin-Resource-Policy: same-origin` (CORP), strict `Content-Security-Policy` (CSP), `X-Frame-Options: SAMEORIGIN`, global `@InitBinder` reflective binding restrictions, and strict JPA `Sort` parameter allow-listing.
+* *Architecture Ref:* See [ADR 0005](docs/adr/0005-security-and-identity.md), [ADR 0012](docs/adr/0012-dependency-management-and-security-hardening.md), [ADR 0013](docs/adr/0013-dynamic-security-testing-and-header-hardening.md), and [ADR 0014](docs/adr/0014-container-security-and-trivy-sca-consolidation.md).
 
----
 
 ### 4. Event-Driven Workflow Orchestration
 Critical operational updates trigger in-process Spring Application Events to decouple secondary actions (notifications, inventory balance adjustment, and audit logging):
@@ -247,24 +248,32 @@ Handled via centralized `@RestControllerAdvice`:
 
 This project follows DevSecOps best practices to identify, triage, and remediate security vulnerabilities across the software development lifecycle:
 
-### 1. Software Composition Analysis (SCA)
-- **Tool:** OWASP Dependency-Check (`13.0.0`) integrated into the Maven build lifecycle (`mvn verify`).
-- **Dependency Remediation:** Upgraded core dependencies (`Spring Boot 3.5.16`, `MySQL Connector/J 9.6.0`, `Jackson 2.21.5`, `Commons Lang3 3.18.0`, `Log4j2 2.25.5`) to eliminate known CVEs.
-- **Vulnerability Triage (VEX):** Maintained `owasp-suppressions.xml` with documented technical justifications for non-exploitable framework CVEs.
+### 1. Software Composition Analysis (SCA) & Container Security
+- **Tool:** **Trivy** (`aquasec/trivy`) integrated into the Docker build pipeline and local pre-push checks (`--vuln-type os,library`, failing on unfixed `HIGH` / `CRITICAL` CVEs).
+- **Dependency & Base OS Remediation:** Upgraded core dependencies (`Spring Boot 3.5.16`, `MySQL Connector/J 9.6.0`, `Jackson 2.21.7`, `Commons Lang3 3.18.0`, `Log4j2 2.25.5`) and hardened the runtime Alpine container (`apk update && apk upgrade --no-cache` with non-root execution).
+- **Vulnerability Triage (VEX):** Maintained `.trivyignore` with documented technical justifications for non-exploitable framework CVEs.
+- **Running Local Container & SCA Scan:**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\scripts\run-trivy-scan.ps1
+  ```
 
-### 2. Defense-in-Depth Code Hardening
+### 2. Static Application Security Testing (SAST) & Code Hardening
+- **Tool:** **SonarQube Cloud** paired with **JaCoCo** code coverage enforcement (`Quality Gate: PASSED`, Security Rating: **A**).
 - **Data Binding Protection (`CVE-2026-59282`):** Implemented global `@ControllerAdvice` with `@InitBinder` (`GlobalBindingSecurityConfig`) to block dangerous reflection property paths (`class.*`) and enforce collection auto-grow limits (`256`).
 - **JPA Sort Injection Mitigation (`CVE-2026-47834`):** Configured a custom `SortHandlerMethodArgumentResolver` enforcing a strict allow-list and regex sanitization on incoming `Pageable` / `Sort` parameters.
+- **Running Local SAST & Coverage Check:**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\scripts\run-local-security-checks.ps1
+  ```
 
 ### 3. Dynamic Application Security Testing (DAST) & VA
-- **Tool:** OWASP ZAP (`ghcr.io/zaproxy/zaproxy:stable`) OpenAPI Scanner.
+- **Tool:** **OWASP ZAP** (`ghcr.io/zaproxy/zaproxy:stable`) OpenAPI Scanner.
 - **HTTP Security Headers:** Hardened runtime responses with `Cross-Origin-Resource-Policy: same-origin` (CORP), `Content-Security-Policy` (CSP), `X-Frame-Options: SAMEORIGIN`, and RFC-compliant `401 Unauthorized` responses.
 - **Running Local Authenticated DAST Scan:**
   Start the Spring Boot server on port `8080`, then run:
   ```powershell
   powershell -ExecutionPolicy Bypass -File .\scripts\run-zap-scan.ps1
   ```
----
 
 ## 🧪 Testing Strategy
 
@@ -302,18 +311,18 @@ src/test/java/lk/ashan/routenetlkserverapllication/
 
 ## 💻 Technology Stack Matrix
 
-```
-Framework & Core : Java 17 (OpenJDK) · Spring Boot 3.5.3 · Spring Data JPA · Spring Validation
-Security         : Spring Security 6 · Stateless JWT (JJWT 0.11) · BCrypt Password Hashing
+```text
+Framework & Core : Java 17 (OpenJDK) · Spring Boot 3.5.16 · Spring Data JPA · Spring Validation
+Security         : Spring Security 6 · Stateless JWT (JJWT 0.11) · RBAC · CSP/CORP Hardening · BCrypt
+DevSecOps Gates  : SonarQube Cloud (SAST) · Trivy (SCA & Container OS) · OWASP ZAP (DAST) · JaCoCo
 Optimization     : Timefold Solver 1.32.0 (AI Metaheuristics & Constraint Streams)
-Persistence      : MySQL 8 · Hibernate 6 · Dynamic Filters · JPA Auditing
+Persistence      : MySQL 9.6 / 8.0 · Hibernate 6 · Dynamic Filters · JPA Auditing
 Object Mapping   : MapStruct 1.5.5 · Project Lombok
-Utilities        : Google Guava (LoadingCache) · Apache Commons
+Utilities        : Google Guava 33.8 · Apache Commons Lang3 3.18 · Jackson 2.21.7
 Mail & Templates : Spring Boot Mail · Thymeleaf Email Templates
 Testing Suite    : JUnit 5 · Mockito · MockMvc · Testcontainers MySQL · Timefold Verifier
-DevOps & Cloud   : Docker (Multi-stage build) · GitHub Actions CI/CD
+DevOps & Cloud   : Docker (Multi-stage Alpine) · GitHub Actions CI/CD · AWS EC2 (OIDC + SSM)
 ```
-
 ---
 
 ## 📂 Project Directory Structure
@@ -322,27 +331,34 @@ DevOps & Cloud   : Docker (Multi-stage build) · GitHub Actions CI/CD
 RouteNetLKServerApllication/
 ├── .github/
 │   └── workflows/
-│       └── deploy.yml                  # GitHub Actions CI/CD automation pipeline
+│       ├── deploy.yml                  # CI/CD pipeline with SAST, Trivy SCA & AWS SSM deploy
+│       └── owasp-zap-dast.yml          # Scheduled & on-demand authenticated DAST scan
 ├── docs/
-│   ├── adr/                            # 11 Architecture Decision Records (ADRs)
+│   ├── adr/                            # 14 Architecture Decision Records (ADRs)
 │   │   ├── 0001-technologies-and-frameworks.md
 │   │   ├── ...
-│   │   └── 0011-test-implementation-strategy.md
+│   │   └── 0014-container-security-and-trivy-sca-consolidation.md
 │   └── diagrams/                       # High-level & Low-level system design
 │       ├── c4-model.md                 # System Context, Container & Component specs
 │       └── roster-lld.md               # Roster Low-Level Design & Sequence diagrams
+├── scripts/
+│   ├── dast-seed.sql                   # Test admin & privileges seed for DAST scans
+│   ├── run-local-security-checks.ps1   # Local test suite, JaCoCo & SonarCloud SAST check
+│   ├── run-trivy-scan.ps1              # Local Docker build & Trivy OS/JAR security scan
+│   └── run-zap-scan.ps1                # Local authenticated OWASP ZAP OpenAPI scan
 ├── src/
 │   ├── main/
 │   │   ├── java/lk/ashan/routenetlkserverapllication/
 │   │   │   ├── config/                 # Security, CORS, JPA Auditing, Cache configs
 │   │   │   ├── module/                 # 16 High-cohesion domain modules
-│   │   │   └── shared/                 # AOP aspects, exception handlers, utilities
+│   │   │   └── shared/                 # AOP aspects, binding security, exception handlers
 │   │   └── resources/
 │   │       ├── application.properties  # App configuration & profile settings
 │   │       ├── templates/              # Thymeleaf email notification templates
 │   │       └── data.sql / schema.sql   # Database initialization scripts
 │   └── test/                           # Unit, WebMvc, Integration & Solver tests
-├── Dockerfile                          # Multi-stage production container build
+├── .trivyignore                        # Documented VEX suppressions for Trivy SCA/OS scans
+├── Dockerfile                          # Hardened multi-stage production container build
 ├── pom.xml                             # Maven project dependencies & build plugins
 └── README.md                           # Master technical project documentation
 ```
@@ -354,8 +370,8 @@ RouteNetLKServerApllication/
 ### Prerequisites
 - **JDK 17** or higher installed and configured in `PATH`.
 - **MySQL 8.0+** running locally or in Docker.
-- **Docker Desktop** (required for running Testcontainers integration tests).
-- **Maven 3.8+** (or use the included `./mvnw` wrapper).
+- **Docker Desktop** (running locally for Testcontainers integration tests and Trivy/ZAP security scans).
+- **Maven 3.8+** (or use the included `./mvnw` / `.\mvnw.cmd` wrapper).
 
 ### 1. Clone the Repository
 ```bash
@@ -372,57 +388,59 @@ CREATE DATABASE routenetlk
 ```
 
 ### 3. Configure Environment Variables
-You can customize settings in `src/main/resources/application.properties` or provide environment variables:
+You can customize settings in `src/main/resources/application.properties` (or `.env` locally) or provide environment variables:
 
 | Variable | Description | Example |
 |---|---|---|
-| `DB_URL` | JDBC connection string | `jdbc:mysql://localhost:3306/routenetlk?useSSL=false&serverTimezone=UTC` |
+| `DB_URL` | JDBC connection string | `jdbc:mysql://localhost:3306/routenetlk?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC` |
 | `DB_USERNAME` | Database username | `root` |
 | `DB_PASSWORD` | Database password | `your_secure_password` |
 | `JWT_SECRET` | Base64-encoded HMAC-SHA256 secret key | `404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970` |
 
 ### 4. Build & Run Application
-```bash
-# Clean, compile, and run tests
+```powershell
+# Run full test suite (Unit + Testcontainers MySQL Integration) & package JAR
+\$env:SPRING_PROFILES_ACTIVE = "test"
+\$env:TESTCONTAINERS_RYUK_DISABLED = "true"
 .\mvnw.cmd clean package
 
-# Start the Spring Boot application
+# Start the Spring Boot application (dev profile)
 .\mvnw.cmd spring-boot:run
 ```
 
-The application starts on **`http://localhost:8080`**.
+The application starts on **`http://localhost:8080`** (Swagger UI available locally at `http://localhost:8080/swagger-ui.html`; disabled in `prod` profile).
 
 ---
 
-## 🐳 Docker & CI/CD Pipeline
+## 🐳 Docker & DevSecOps CI/CD Pipeline
 
-### Multi-Stage Container Build
-The `Dockerfile` employs multi-stage caching to optimize image layer sizes and separate build tools from the minimal runtime JRE:
+### Hardened Multi-Stage Container Build
+The `Dockerfile` uses BuildKit Maven caching (`--mount=type=cache,target=/root/.m2`), Spring Boot layered JAR extraction, runtime Alpine OS security patching (`apk upgrade --no-cache`), and a non-root execution user (`appuser`):
 
 ```bash
-# Build the Docker image
-docker build -t routenetlk-server:latest .
+# Build the hardened Docker image
+docker build -t routenet-backend:latest .
 
 # Run container with environment configuration
 docker run -d -p 8080:8080 \
   -e DB_URL="jdbc:mysql://host.docker.internal:3306/routenetlk" \
   -e DB_USERNAME="root" \
   -e DB_PASSWORD="secret" \
-  --name routenetlk-server routenetlk-server:latest
+  --name routenet-backend routenet-backend:latest
 ```
 
-### GitHub Actions CI/CD (`.github/workflows/deploy.yml`)
-The automated CI pipeline performs:
-1. Automated checkout and JDK 17 environment provisioning.
-2. Maven compilation and execution of unit & integration tests.
-3. Multi-stage Docker image packaging.
-4. Deployment readiness verification.
+### Automated DevSecOps Workflows (`.github/workflows/`)
+1. **Main CI/CD & Security Gate Pipeline (`deploy.yml`):**
+    * **Stage 1 (Automated Testing):** Runs all unit and Testcontainers MySQL integration tests with **JaCoCo** XML coverage generation.
+    * **Stage 2 (SAST Quality Gate):** Enforces **SonarQube Cloud** code quality and security rules (`Quality Gate: PASSED`, Security Rating: **A**).
+    * **Stage 3 (Container Security & AWS Deployment):** Builds the Docker image locally, enforces a blocking **Trivy** vulnerability scan (`--vuln-type os,library`, failing on unfixed `HIGH`/`CRITICAL` CVEs), pushes the verified image to Docker Hub, and deploys to **AWS EC2** via GitHub OIDC and AWS SSM.
+2. **Dynamic Application Security Testing (`owasp-zap-dast.yml`):**
+    * Runs scheduled weekly and on-demand authenticated **OWASP ZAP** OpenAPI scans against live endpoints using a `SYSTEM_ADMIN` JWT Bearer token.
 
 ---
 
 ## 🔮 Engineering Roadmap
 
-- [ ] **OpenAPI 3 / Swagger Documentation**: Integration of `springdoc-openapi` for live interactive API playground.
 - [ ] **Distributed Cache Layer**: Migration of in-memory Guava brute-force rate limiter to **Redis** for clustered multi-instance deployment.
 - [ ] **Asynchronous Message Broker**: Transitioning in-process Spring Events to **Apache Kafka** or **RabbitMQ** for guaranteed event delivery across service restarts.
 - [ ] **Prometheus & Grafana Dashboard**: Exposing custom Micrometer metrics for Timefold solver score calculation times and database query latency.

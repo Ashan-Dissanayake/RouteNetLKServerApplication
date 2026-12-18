@@ -1,17 +1,18 @@
+# syntax=docker/dockerfile:1
 # ==========================================
-# Stage 1: Build JAR using Maven
+# Stage 1: Build JAR using Maven (Cached .m2)
 # ==========================================
 FROM eclipse-temurin:17-jdk-alpine AS builder
 WORKDIR /workspace
 
-# Cache dependencies first
+# Cache Maven dependencies persistently across builds
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
-RUN chmod +x ./mvnw && ./mvnw dependency:resolve -B
+RUN --mount=type=cache,target=/root/.m2 chmod +x ./mvnw && ./mvnw dependency:resolve -B
 
 # Copy source code and build final executable Spring Boot JAR
 COPY src src
-RUN ./mvnw clean package -DskipTests
+RUN --mount=type=cache,target=/root/.m2 ./mvnw clean package -DskipTests
 
 # Extract layers to optimize Docker caching
 RUN java -Djarmode=layertools -jar target/*.jar extract --destination target/extracted
@@ -21,6 +22,10 @@ RUN java -Djarmode=layertools -jar target/*.jar extract --destination target/ext
 # ==========================================
 FROM eclipse-temurin:17-jre-alpine AS runtime
 WORKDIR /app
+
+# Bust cache ONLY for OS security patches when APK_CACHE_BUST changes
+ARG APK_CACHE_BUST=default
+RUN apk update && apk upgrade --no-cache
 
 # Create a dedicated, non-root user and group
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
