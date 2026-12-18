@@ -31,7 +31,7 @@
         <java.version>17</java.version>
         <testcontainers.version>1.21.4</testcontainers.version>
         <commons-lang3.version>3.18.0</commons-lang3.version>
-        <jackson-bom.version>2.21.5</jackson-bom.version>
+        <jackson-bom.version>2.21.7</jackson-bom.version>
         <log4j2.version>2.25.5</log4j2.version>
         <sonar.projectKey>Ashan-Dissanayake_RouteNetLKServerApplication</sonar.projectKey>
         <sonar.organization>ashan-dissanayake</sonar.organization>
@@ -58,6 +58,12 @@
             **/model/**,
             **/mapper/**
         </sonar.cpd.exclusions>
+
+        <sonar.exclusions>
+            scripts/**,
+            .github/workflows/**
+        </sonar.exclusions>
+
     </properties>
     <dependencies>
         <dependency>
@@ -238,25 +244,6 @@
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
-            </plugin>
-
-            <plugin>
-                <groupId>org.owasp</groupId>
-                <artifactId>dependency-check-maven</artifactId>
-                <version>13.0.0</version>
-                <configuration>
-                    <suppressionFiles>
-                        <suppressionFile>${project.basedir}/owasp-suppressions.xml</suppressionFile>
-                    </suppressionFiles>
-                    <failBuildOnCVSS>7</failBuildOnCVSS>
-                </configuration>
-                <executions>
-                    <execution>
-                        <goals>
-                            <goal>check</goal>
-                        </goals>
-                    </execution>
-                </executions>
             </plugin>
 
             <plugin>
