@@ -8,6 +8,7 @@ on:
 jobs:
   dast-scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     services:
       mysql:
@@ -15,12 +16,10 @@ jobs:
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: routenetlk_test
-          MYSQL_USER: test
-          MYSQL_PASSWORD: test
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping"
+          --health-cmd="mysqladmin ping -h localhost -uroot -proot"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
@@ -36,12 +35,19 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
+      - name: Grant Execute Permission for mvnw
+        run: chmod +x mvnw
+
       - name: Build Spring Boot Application
-        run: mvn -B package -DskipTests -Ddependency-check.skip=true
+        run: ./mvnw -B package -DskipTests
 
       - name: Start Spring Boot Server in Background
         env:
           SPRING_PROFILES_ACTIVE: test
+          DB_URL: jdbc:mysql://127.0.0.1:3306/routenetlk_test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          JWT_SECRET: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
         run: |
           nohup java -jar target/*.jar > app.log 2>&1 &
           echo "Waiting for Spring Boot server to start..."
@@ -80,17 +86,18 @@ jobs:
           echo "Successfully retrieved and masked JWT token!"
 
       - name: Run OWASP ZAP Authenticated OpenAPI Scan
+        env:
+          JWT_TOKEN: ${{ steps.auth.outputs.jwt_token }}
         run: |
           docker run --rm --network="host" \
             -v "${{ github.workspace }}:/zap/wrk/:rw" \
             -e ZAP_AUTH_HEADER="Authorization" \
-            -e ZAP_AUTH_HEADER_VALUE="Bearer ${{ steps.auth.outputs.jwt_token }}" \
+            -e ZAP_AUTH_HEADER_VALUE="Bearer $JWT_TOKEN" \
             -e ZAP_AUTH_HEADER_SITE="localhost:8080" \
             ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
             -t http://localhost:8080/v3/api-docs \
             -f openapi \
             -r report_html.html || true
-      
 
       - name: Upload OWASP ZAP HTML Report
         if: always()
