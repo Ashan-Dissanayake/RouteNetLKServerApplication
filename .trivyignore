@@ -16,3 +16,11 @@ CVE-2026-65637
 CVE-2026-65905
 CVE-2026-68525
 CVE-2026-53404
+
+# Demo only. No OSS fix on Spring 6.2.x; review before expiry
+# WebFlux on Jetty only (app uses MVC + Tomcat)
+CVE-2026-47889 exp:2027-01-31
+# Only affects functional ServerResponse.sse(); app uses annotated SseEmitter
+CVE-2026-59313 exp:2027-01-31
+# Accepted risk: data binding DoS, short-lived demo
+CVE-2026-59282 exp:2027-01-31
