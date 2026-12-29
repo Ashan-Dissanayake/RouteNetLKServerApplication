@@ -63,7 +63,7 @@ jobs:
   build-and-deploy:
     name: Stage 3 - Build, Trivy Scan & Deploy (ECS)
     needs: security-sast
-    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
